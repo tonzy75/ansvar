@@ -1,0 +1,379 @@
+﻿<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sortera ansvar: kommun • region • staten</title>
+  <style>
+    :root{
+      --bg:#0b1324;
+      --card:#121b34;
+      --muted:#9fb0d1;
+      --text:#ecf1ff;
+      --good:#19c37d;
+      --bad:#ff6464;
+      --kommun:#3b82f6;  /* blå */
+      --region:#10b981;  /* grön */
+      --staten:#8b5cf6;  /* lila */
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+    }
+    html,body{height:100%}
+    body{
+      margin:0; background: radial-gradient(1200px 800px at 80% -10%, #1b2550 0%, var(--bg) 50%, #060b18 100%);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+      color: var(--text);
+    }
+    .wrap{max-width:1100px; margin:0 auto; padding:28px 16px 56px}
+    header h1{margin:0 0 6px; font-weight:800; letter-spacing:.2px}
+    header p{margin:0; color: var(--muted)}
+
+    .hud{display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin:18px 0}
+    .pill{background: rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.08); padding:8px 12px; border-radius:999px; box-shadow: var(--shadow)}
+    .pill strong{margin-right:6px}
+
+    .grid{display:grid; grid-template-columns: 1fr; gap:16px; margin-top:18px}
+    @media(min-width:860px){
+      .grid{grid-template-columns: 1fr 1fr 1fr; align-items:stretch}
+    }
+
+    .zone{background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02)); border:1px solid rgba(255,255,255,.1); border-radius:16px; padding:14px; box-shadow: var(--shadow); min-height:260px; display:flex; flex-direction:column}
+    .zone h2{display:flex; align-items:center; gap:8px; margin:2px 0 8px}
+    .zone p.hint{margin:0 0 8px; color: var(--muted); font-size:.95rem}
+    .zone .drop{flex:1; border:2px dashed rgba(255,255,255,.14); border-radius:14px; display:flex; align-items:center; justify-content:center; padding:10px; transition:.2s}
+    .zone .drop.is-target{border-color: rgba(255,255,255,.4); background: rgba(255,255,255,.04)}
+
+    .tag{display:inline-flex; gap:8px; align-items:center; font-weight:700; letter-spacing:.2px; padding:6px 10px; border-radius:999px; background: rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.1)}
+    .tag.k{border-color: color-mix(in oklab, var(--kommun), #fff 20%); color: white; background: color-mix(in oklab, var(--kommun), transparent 75%)}
+    .tag.r{border-color: color-mix(in oklab, var(--region), #fff 20%); color: white; background: color-mix(in oklab, var(--region), transparent 75%)}
+    .tag.s{border-color: color-mix(in oklab, var(--staten), #fff 10%); color: white; background: color-mix(in oklab, var(--staten), transparent 75%)}
+
+    .card{user-select:none; cursor:grab; background: var(--card); border:1px solid rgba(255,255,255,.1); border-radius:16px; padding:16px; box-shadow: var(--shadow); max-width:620px; margin:12px auto}
+    .card:active{cursor:grabbing}
+    .card h3{margin:0}
+    .card p{margin:8px 0 0; color: var(--muted)}
+
+    .center{display:flex; justify-content:center}
+
+    .actions{display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-top:10px}
+    .btn{appearance:none; border:1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.06); color:var(--text); padding:12px 14px; border-radius:12px; font-weight:700; cursor:pointer; box-shadow: var(--shadow)}
+    .btn:hover{filter:brightness(1.06)}
+    .btn:active{transform:translateY(1px)}
+    .btn.k{border-color: var(--kommun);}
+    .btn.r{border-color: var(--region);}
+    .btn.s{border-color: var(--staten);}
+    .btn.ghost{background: transparent}
+
+    .feedback{margin:14px auto 0; max-width:780px; padding:12px 14px; border-radius:14px; line-height:1.4; border:1px solid rgba(255,255,255,.12); display:none}
+    .feedback.good{display:block; background: color-mix(in oklab, var(--good), #0b1324 80%); border-color: color-mix(in oklab, var(--good), #fff 40%)}
+    .feedback.bad{display:block; background: color-mix(in oklab, var(--bad), #0b1324 84%); border-color: color-mix(in oklab, var(--bad), #fff 35%)}
+
+    .shake{animation: shake .35s linear}
+    @keyframes shake{10%{transform:translateX(-4px)} 30%{transform:translateX(4px)} 50%{transform:translateX(-4px)} 70%{transform:translateX(4px)} 100%{transform:translateX(0)}}
+
+    details.settings{margin-top:16px}
+    details.settings summary{cursor:pointer; list-style:none; padding:10px 14px; border:1px solid rgba(255,255,255,.12); border-radius:12px; width:max-content; background: rgba(255,255,255,.05)}
+    details.settings .panel{margin-top:10px; padding:12px; border:1px solid rgba(255,255,255,.12); border-radius:12px; background: rgba(255,255,255,.04); max-width:900px}
+    .panel label{display:flex; gap:8px; align-items:center; margin:10px 0}
+
+    footer{margin-top:26px; color: var(--muted); font-size:.95rem}
+    code.inline{background: rgba(255,255,255,.08); padding:2px 6px; border-radius:6px; border:1px solid rgba(255,255,255,.12)}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Sortera ansvar: <span class="tag k">Kommun</span> • <span class="tag r">Region</span> • <span class="tag s">Staten</span></h1>
+      <p>Drar du kortet till rätt nivå – eller klickar på rätt knapp – får du direkt feedback. Perfekt för att nöta. 🧠</p>
+    </header>
+
+    <div class="hud">
+      <div class="pill"><strong>Fråga:</strong> <span id="qNum">0</span>/<span id="qTotal">0</span></div>
+      <div class="pill"><strong>Rätt:</strong> <span id="score">0</span></div>
+      <div class="pill"><strong>Streak:</strong> <span id="streak">0</span></div>
+      <div class="pill"><strong>Träffsäkerhet:</strong> <span id="accuracy">0%</span></div>
+      <button class="btn ghost" id="resetBtn" title="Börja om och blanda om">🔁 Börja om</button>
+    </div>
+
+    <!-- Spelkortet (en fråga i taget) -->
+    <section aria-live="polite" class="center">
+      <div id="card" class="card" draggable="true" aria-grabbed="false">
+        <h3 id="itemText">Laddar …</h3>
+        <p id="itemHint">Dra till rätt ruta nedan eller välj med knapparna.</p>
+      </div>
+    </section>
+
+    <!-- Svarszoner + snabknappar -->
+    <section class="grid" aria-label="Svarszoner">
+      <div class="zone" data-cat="kommun">
+        <h2><span class="tag k">Kommun</span></h2>
+        <p class="hint">Skola, omsorg, VA, gator, räddningstjänst m.m.</p>
+        <div class="drop" data-cat="kommun" aria-label="Släpp här för Kommun"></div>
+        <div class="actions">
+          <button class="btn k" data-choose="kommun" aria-label="Välj Kommun (K)">Välj kommun (K)</button>
+        </div>
+      </div>
+      <div class="zone" data-cat="region">
+        <h2><span class="tag r">Region</span></h2>
+        <p class="hint">Hälso- & sjukvård, kollektivtrafik, regional utveckling.</p>
+        <div class="drop" data-cat="region" aria-label="Släpp här för Region"></div>
+        <div class="actions">
+          <button class="btn r" data-choose="region" aria-label="Välj Region (R)">Välj region (R)</button>
+        </div>
+      </div>
+      <div class="zone" data-cat="staten">
+        <h2><span class="tag s">Staten</span></h2>
+        <p class="hint">Lagar, polis, försvar, domstolar, skatter m.m.</p>
+        <div class="drop" data-cat="staten" aria-label="Släpp här för Staten"></div>
+        <div class="actions">
+          <button class="btn s" data-choose="staten" aria-label="Välj Staten (S)">Välj staten (S)</button>
+        </div>
+      </div>
+    </section>
+
+    <div id="feedback" class="feedback" role="status" aria-live="polite"></div>
+
+    <details class="settings">
+      <summary>⚙️ Lärarinställningar & redigera innehåll</summary>
+      <div class="panel">
+        <p>
+          Du kan enkelt lägga till/ta bort påståenden i <code class="inline">ITEMS</code>-listan i koden nedan. Varje rad har <code class="inline">text</code>, <code class="inline">cat</code> (kommun/region/staten) och en kort <code class="inline">explain</code> för feedback.
+        </p>
+        <label><input type="checkbox" id="showExplain" checked> Visa förklaringar i feedback</label>
+        <label><input type="checkbox" id="repeatWrong" checked> Upprepa fel frågor senare (för extra nötning)</label>
+        <label>Antal frågor per omgång: <input type="number" id="limit" min="3" max="100" value="24" style="width:80px"> <button class="btn" id="applyLimit">Använd</button></label>
+        <p style="margin-top:6px">Tips: Dela sidan i helskärm på projektor och låt eleverna rösta K/R/S; klicka sedan på rätt knapp.</p>
+      </div>
+    </details>
+
+    <footer>
+      <p>
+        © 2025 • Gjord för svenska samhällskunskapen. 
+        <br/>Tangentgenvägar: <strong>K</strong> = kommun, <strong>R</strong> = region, <strong>S</strong> = staten, <strong>Enter</strong> = nästa.
+      </p>
+    </footer>
+  </div>
+
+  <script>
+    // ====== Data ======
+    // Redigera eller lägg till egna påståenden här.
+    const ITEMS = [
+      // KOMMUN
+      { text: "Förskola", cat: "kommun", explain: "Kommunen driver förskolor och förskoleklass." },
+      { text: "Grundskola", cat: "kommun", explain: "Kommunen ansvarar för att driva grundskolor enligt nationella mål." },
+      { text: "Gymnasieskola", cat: "kommun", explain: "Gymnasieskolan är ett kommunalt ansvar (även om det finns fristående)." },
+      { text: "Fritidshem", cat: "kommun", explain: "Fritidshem kopplade till skolan är kommunens ansvar." },
+      { text: "Äldreomsorg (hemtjänst, boenden)", cat: "kommun", explain: "Omsorg för äldre är en central kommunal uppgift." },
+      { text: "Socialtjänst (ekonomiskt bistånd)", cat: "kommun", explain: "Socialtjänstlagen ligger på kommunal nivå." },
+      { text: "LSS-boenden och stöd enligt LSS", cat: "kommun", explain: "Kommunen har stort ansvar för insatser enligt LSS (vissa delar hos regionen)." },
+      { text: "Vatten och avlopp (VA)", cat: "kommun", explain: "Kommunala VA-bolag sköter dricksvatten och avlopp." },
+      { text: "Sophämtning och avfallshantering", cat: "kommun", explain: "Insamling och hantering av hushållsavfall är kommunalt." },
+      { text: "Bygglov och detaljplaner", cat: "kommun", explain: "Kommunen planlägger mark och prövar bygglov." },
+      { text: "Kommunala gator, park och snöröjning", cat: "kommun", explain: "Lokala gator och parker sköts av kommunen." },
+      { text: "Räddningstjänst (brandkår)", cat: "kommun", explain: "Kommunal räddningstjänst hanterar bränder och olyckor." },
+      { text: "Bibliotek och fritidsgårdar", cat: "kommun", explain: "Kultur- och fritidsverksamhet är kommunal." },
+      { text: "Idrottsanläggningar och simhallar", cat: "kommun", explain: "Drift av anläggningar är vanligtvis kommunal." },
+      { text: "Komvux och SFI", cat: "kommun", explain: "Kommunal vuxenutbildning, inklusive SFI." },
+      { text: "Skolskjuts inom kommunen", cat: "kommun", explain: "Kommunen ordnar skolskjuts enligt lagens ramar." },
+
+      // REGION
+      { text: "Sjukhusvård", cat: "region", explain: "Regionerna ansvarar för hälso- och sjukvård, inkl. sjukhus." },
+      { text: "Vårdcentraler (primärvård)", cat: "region", explain: "Primärvården är ett regionalt ansvar, även om utförare kan vara privata." },
+      { text: "Folktandvården", cat: "region", explain: "Tandvård i regionens regi." },
+      { text: "Ambulanssjukvård", cat: "region", explain: "Ambulans och akutvård organiseras av regionen." },
+      { text: "Psykiatri och habilitering", cat: "region", explain: "Specialiserad vård är regional." },
+      { text: "Smittskydd och smittspårning", cat: "region", explain: "Smittskyddsläkare finns i regionerna." },
+      { text: "Regional kollektivtrafik (länstrafik)", cat: "region", explain: "Regionen ansvarar för busstrafik/tåg inom länet." },
+      { text: "Hälso- och sjukvårdsrådgivning", cat: "region", explain: "1177 och motsv. samordnas regionalt (plattformen är nationell)." },
+      { text: "Förlossningsvård", cat: "region", explain: "Del av hälso- och sjukvården på regional nivå." },
+      { text: "Regional utveckling och kulturstöd", cat: "region", explain: "Regionen samordnar näringsliv, kultur och turism regionalt." },
+      { text: "Läkemedelsförmåner (förskrivning, regiondel)", cat: "region", explain: "Regionerna finansierar och styr delar av läkemedelssystemet." },
+      { text: "Patientresor inom regionen", cat: "region", explain: "Ersättningar för resor till vård hanteras regionalt." },
+
+      // STATEN
+      { text: "Polisen", cat: "staten", explain: "Polismyndigheten är statlig." },
+      { text: "Försvarsmakten", cat: "staten", explain: "Försvaret är ett statligt ansvar." },
+      { text: "Domstolarna", cat: "staten", explain: "Domstolsväsendet är statligt." },
+      { text: "Skatter (Skatteverket)", cat: "staten", explain: "Skatteverket är en statlig myndighet." },
+      { text: "Socialförsäkringar (Försäkringskassan)", cat: "staten", explain: "Barnbidrag, föräldrapenning m.m. är statligt." },
+      { text: "Migration (Migrationsverket)", cat: "staten", explain: "Uppehållstillstånd och asyl prövas av staten." },
+      { text: "Kriminalvården (fängelser)", cat: "staten", explain: "Anstalter och frivård är statligt ansvar." },
+      { text: "Tullverket", cat: "staten", explain: "Tull och gränskontroll i handel är statligt." },
+      { text: "Kustbevakningen", cat: "staten", explain: "Sjö- och kustövervakning är statligt." },
+      { text: "Trafikverket (stora vägar & järnväg)", cat: "staten", explain: "Nationella vägar/järnvägar planeras och sköts statligt." },
+      { text: "Universitet och högskolor", cat: "staten", explain: "Högre utbildning är huvudsakligen statlig." },
+      { text: "Lagar & läroplaner (riksdag/regering)", cat: "staten", explain: "Riksdag och regering beslutar om lagar och nationella mål." },
+      { text: "Länsstyrelsen", cat: "staten", explain: "Statens förlängda arm i länen – statlig myndighet." },
+      { text: "Pass och nationellt id-kort", cat: "staten", explain: "Utfärdas av Polismyndigheten (statlig)." },
+    ];
+
+    // ====== Tillstånd ======
+    let order = []; // indexordning för aktuell omgång
+    let idx = 0; // pekare i order
+    let score = 0, tries = 0, streak = 0; 
+    let wrongBucket = []; // lagra fel för repetition
+    let LIMIT = 24; // default antal frågor per omgång
+
+    // UI-refs
+    const qNum = document.getElementById('qNum');
+    const qTotal = document.getElementById('qTotal');
+    const scoreEl = document.getElementById('score');
+    const streakEl = document.getElementById('streak');
+    const accuracyEl = document.getElementById('accuracy');
+    const card = document.getElementById('card');
+    const itemText = document.getElementById('itemText');
+    const feedback = document.getElementById('feedback');
+
+    const showExplain = document.getElementById('showExplain');
+    const repeatWrong = document.getElementById('repeatWrong');
+    const limitInput = document.getElementById('limit');
+
+    document.getElementById('applyLimit').addEventListener('click', ()=>{
+      const val = parseInt(limitInput.value, 10);
+      if(!Number.isNaN(val)) {
+        LIMIT = Math.max(3, Math.min(100, val));
+        start();
+      }
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', start);
+
+    // ====== Hjälpfunktioner ======
+    const clamp = (n,min,max)=>Math.max(min,Math.min(max,n));
+    function shuffle(a){
+      for(let i=a.length-1;i>0;i--){
+        const j = Math.floor(Math.random()*(i+1));
+        [a[i],a[j]] = [a[j],a[i]];
+      }
+      return a;
+    }
+
+    function setHUD(){
+      qNum.textContent = clamp(idx+1, 0, order.length);
+      qTotal.textContent = order.length;
+      scoreEl.textContent = score;
+      streakEl.textContent = streak;
+      const acc = tries ? Math.round((score/tries)*100) : 0;
+      accuracyEl.textContent = acc + '%';
+    }
+
+    function currentItem(){
+      const ii = order[idx];
+      return ITEMS[ii];
+    }
+
+    function showItem(){
+      const it = currentItem();
+      itemText.textContent = it.text;
+      feedback.className = 'feedback';
+      feedback.textContent = '';
+      setHUD();
+    }
+
+    function endScreen(){
+      itemText.textContent = 'Klart! 🎉';
+      feedback.className = 'feedback good';
+      const acc = tries ? Math.round((score/tries)*100) : 0;
+      feedback.innerHTML = `Du fick <strong>${score}</strong> rätt av <strong>${tries}</strong> försök (${acc}%). Klicka \"Börja om\" för ny omgång.`;
+    }
+
+    function next(){
+      if(idx < order.length-1){
+        idx++;
+        showItem();
+      } else {
+        endScreen();
+      }
+    }
+
+    function answer(chosen){
+      const it = currentItem();
+      tries++;
+      const correct = it.cat === chosen;
+      if(correct){
+        score++; streak++;
+        feedback.className = 'feedback good';
+        const name = prettyCat(it.cat);
+        feedback.innerHTML = `✅ Rätt! Det här är <strong>${name}</strong>.` + (showExplain.checked && it.explain? ` <br>${it.explain}`:'' );
+        setHUD();
+        // Om eleven tidigare hade fel på detta – ta bort från repeatBucket
+        wrongBucket = wrongBucket.filter(x=>x !== order[idx]);
+        // Gå vidare efter kort paus
+        setTimeout(next, 550);
+      } else {
+        streak = 0;
+        card.classList.remove('shake');
+        void card.offsetWidth; // restart animation
+        card.classList.add('shake');
+        const name = prettyCat(it.cat);
+        feedback.className = 'feedback bad';
+        feedback.innerHTML = `❌ Inte riktigt. Rätt nivå är <strong>${name}</strong>.` + (showExplain.checked && it.explain? ` <br>${it.explain}`:'' );
+        setHUD();
+        // Lägg för repetition om inställt
+        if(repeatWrong.checked && !wrongBucket.includes(order[idx])){
+          wrongBucket.push(order[idx]);
+        }
+      }
+    }
+
+    function prettyCat(c){
+      if(c==='kommun') return 'Kommunen';
+      if(c==='region') return 'Regionen';
+      return 'Staten';
+    }
+
+    function start(){
+      // Blanda och sätt ordning
+      const pool = Array.from({length: ITEMS.length}, (_,i)=>i);
+      shuffle(pool);
+      order = pool.slice(0, Math.min(pool.length, LIMIT));
+      // Om vi hade sparade fel från förra rundan – stick in dem lite här och var i ordningen
+      if(repeatWrong.checked && wrongBucket.length){
+        const toInsert = shuffle([...new Set(wrongBucket)]).slice(0, Math.min(8, wrongBucket.length));
+        for(const w of toInsert){
+          const pos = Math.floor(Math.random()*Math.max(1, Math.floor(order.length/2)))+1;
+          order.splice(pos, 0, w);
+        }
+      }
+      idx = 0; score = 0; tries = 0; streak = 0;
+      qTotal.textContent = order.length;
+      showItem();
+    }
+
+    // ====== Drag & Drop ======
+    card.addEventListener('dragstart', (e)=>{
+      e.dataTransfer.setData('text/plain', 'card');
+      card.setAttribute('aria-grabbed','true');
+      document.querySelectorAll('.drop').forEach(d=>d.classList.add('is-target'));
+    });
+    card.addEventListener('dragend', ()=>{
+      card.setAttribute('aria-grabbed','false');
+      document.querySelectorAll('.drop').forEach(d=>d.classList.remove('is-target'));
+    });
+
+    document.querySelectorAll('.drop').forEach(drop=>{
+      drop.addEventListener('dragover', (e)=>{ e.preventDefault(); });
+      drop.addEventListener('drop', (e)=>{
+        e.preventDefault();
+        const cat = drop.dataset.cat;
+        answer(cat);
+      });
+    });
+
+    // ====== Knappar & tangentbord ======
+    document.querySelectorAll('[data-choose]').forEach(btn=>{
+      btn.addEventListener('click', ()=> answer(btn.dataset.choose));
+    });
+
+    window.addEventListener('keydown', (e)=>{
+      if(['k','K'].includes(e.key)) return answer('kommun');
+      if(['r','R'].includes(e.key)) return answer('region');
+      if(['s','S'].includes(e.key)) return answer('staten');
+      if(e.key==='Enter') return next();
+    });
+
+    // Init
+    limitInput.value = LIMIT;
+    start();
+  </script>
+</body>
+</html>
